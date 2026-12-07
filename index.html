@@ -217,6 +217,8 @@ button{font:inherit;color:inherit}
 .ws-proj .ws-paper,.ws-proj .ws-paper a{color:#22501a;text-decoration:none}
 .ws-proj a.ws-paper:hover,.ws-proj .ws-paper a:hover{text-decoration:underline;text-underline-offset:2px}
 .ws-proj a.ws-paper:hover{background:#b8e0a6}
+.ws-proj .ws-more{font:500 12.5px/1 "IBM Plex Mono",monospace;letter-spacing:.04em;color:color-mix(in srgb,currentColor 48%,transparent);text-decoration:none}
+.ws-proj .ws-more:hover{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ws-meta{font:500 12px/1.6 "IBM Plex Mono",monospace;letter-spacing:.05em;text-transform:uppercase;opacity:.72;margin:0 0 8px}
 .ws-proj p{margin:0}
 .ws-facts{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;font:500 13px/1.5 "IBM Plex Mono",monospace;opacity:.85}
@@ -258,7 +260,7 @@ button{font:inherit;color:inherit}
 <body>
 <div id="view-watershed" class="v-view"><div class="L-frame" data-layout="watershed"></div></div>
 <div id="view-papers" class="v-view" hidden><div class="L-frame" data-layout="papers"></div></div>
-<noscript><p style="max-width:640px;margin:48px auto;padding:0 16px;font:17px/1.5 system-ui,sans-serif">Amir Mazrooei, hydrologist and scientist at NSF NCAR. This site needs JavaScript to draw its pages. <a href="assets/Amir_Mazrooei_CV.pdf">CV (PDF)</a> · <a href="https://scholar.google.com/citations?user=UQjEZS8AAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/amazroo">GitHub</a></p></noscript>
+<noscript><p style="max-width:640px;margin:48px auto;padding:0 16px;font:17px/1.5 system-ui,sans-serif">Amir Mazrooei, hydrologist and scientist at NSF NCAR. This site needs JavaScript to draw its pages. <a href="assets/Amir_Mazrooei_CV.pdf">CV (PDF)</a> · <a href="https://scholar.google.com/citations?user=UQjEZS8AAAAJ&amp;hl=en">Google Scholar</a></p></noscript>
 <script>
 /* ===================== content ===================== */
 const LINKS = {
@@ -284,7 +286,7 @@ const CH = [
    p:"The National Water Model now couples river flow with ocean water levels. I built the pipeline that checks those water levels against observations from roughly a thousand coastal gauges from Maine to Texas.",
    cap:"Schematic: tide plus storm surge at a coastal gauge."},
   {id:"future", n:"05", name:"Future", sub:"climate downscaling", gauge:"Climate projections for planners",
-   h:"Then the question becomes: what changes?",
+   h:"How water changes in future?",
    p:"Engineers need local numbers from global climate models. With the U.S. Army Corps of Engineers, I benchmarked eight downscaling methods and published the results in an open app that planners use.",
    cap:"Schematic: projections fan out by emissions scenario."},
 ];
@@ -326,9 +328,9 @@ const PROJECTS = [
    text:"Reproducible notebook workflows that evaluate NWM v3.0 retrospective evapotranspiration and soil moisture against GLEAM and NASA SMAP on the 1 km grid, summarized for the 11 River Forecast Center regions.",
    facts:["1 km CONUS grid","GLEAM v4 · SMAP L3 9 km","11 RFC regions"],
    stack:["xarray","xESMF","AWS S3","Git LFS"], tags:["verify","pipeline"]},
-  {id:"polaris", ch:"land", years:"2022 · 2026", partner:"Utah DNR",
+  {id:"polaris", ch:"land", isNew:true, years:"2022 · 2026", partner:"Utah DNR",
    title:"POLARIS soils for WRF-Hydro",
-   text:"A YAML-driven Python package that turns 30 m POLARIS soil maps into WRF-Hydro soil parameter files, tested in Utah’s Bear and Weber basins.",
+   text:"A YAML-driven Python package that turns 30 m POLARIS soil maps into WRF-Hydro soil parameter files, tested in Utah’s Bear and Weber basins as part of a cloud-seeding study.",
    facts:["30 m soils → model grid","Any number of soil layers","81 Utah gauges"],
    stack:["Python package","rasterio","YAML"], tags:["pipeline"], pins:["utah"]},
   {id:"jedi", ch:"land", years:"2021–2023", partner:"JCSDA", scope:"nation",
@@ -344,7 +346,7 @@ const PROJECTS = [
    title:"Great Lakes runoff risk",
    text:"Extracted NWM surface runoff at 103 edge-of-field sites and HUC10 basins to train hybrid models that warn farmers when runoff risk is high.",
    facts:["103 field sites","GRL 2022"], stack:["R","Python"], tags:["ml"], pins:["greatlakes"]},
-  {id:"nyflood", ch:"river", years:"2026", partner:"USGS",
+  {id:"nyflood", ch:"river", isNew:true, years:"2026", partner:"USGS",
    title:"New York streamflow verification",
    text:"Dashboard comparing the NWM retrospective with AORC- and CONUS404-driven LSTMs at about 300 New York gauges, water years 1980–2020.",
    facts:["~300 gauges","KGE, NSE, log-NSE, FDC bias"], stack:["Python","Leaflet","Plotly"], tags:["ml","verify","apps"], pins:["ny"]},
@@ -521,7 +523,12 @@ const WS_PAPER = {urban:["Urbanization impacts"], runoff:["Generalization of run
 function wsPaperTag(id){const ps=(WS_PAPER[id]||[]).map(k=>PUBS.find(p=>p.t.startsWith(k))).filter(p=>p&&p.doi).sort((x,y)=>x.y-y.y);if(!ps.length)return "";
   const a=(p,txt,cls="")=>`<a${cls} href="https://doi.org/${p.doi}" target="_blank" rel="noopener noreferrer" title="${p.t.replace(/"/g,"&quot;")}">${txt}</a>`;
   return ps.length===1?a(ps[0],"Paper ↗",' class="ws-paper"'):`<span class="ws-paper">Papers ${ps.map(p=>a(p,p.y)).join(" · ")}</span>`}
-function wsProj(p){return `<article class="ws-proj"><h3><span>${p.title}</span>${wsPaperTag(p.id)}${p.isNew?'<span class="ws-new">New</span>':""}</h3>
+/* works with a conference abstract (AGU, AMS, AGU Frontiers) get a light-gray "more" link to it on NASA ADS */
+const WS_MORE = {lstm:"2023AMS...10310776M", nbm:"2025AMS...10550766M", iwaa:"2023AGUFM.H14B..06G", drought:"2025AGUFMH23K.1363L",
+  polaris:"2022frhy.conf12019M", jedi:"2023AMS...10310216M", et:"2020AGUFMH111.0001M", runoff:"2021AGUFM.H55U0972F",
+  urban:"2019AGUFM.H13O1954M", phd:"2017AGUFM.H41A1427A"};
+const wsMoreTag = id => WS_MORE[id]?`<a class="ws-more" href="https://ui.adsabs.harvard.edu/abs/${encodeURIComponent(WS_MORE[id])}/abstract" target="_blank" rel="noopener noreferrer" aria-label="Conference abstract">more</a>`:"";
+function wsProj(p){return `<article class="ws-proj"><h3><span>${p.title}</span>${wsMoreTag(p.id)}${wsPaperTag(p.id)}${p.isNew?'<span class="ws-new">New</span>':""}</h3>
   <p class="ws-meta">${p.years} · ${p.partner}</p><p>${p.text}</p>
   <ul class="ws-facts">${p.facts.map(f=>`<li>${f}</li>`).join("")}</ul>
   <div class="ws-stack">${p.stack.map(s=>`<span>${s}</span>`).join("")}</div>
@@ -562,7 +569,7 @@ function renderWatershed(){
       <div><h2>Publications</h2><p>Papers in Earth’s Future, JGR Atmospheres, Hydrology and Earth System Sciences and the Journal of Hydrology, plus USGS data releases of the WRF-Hydro CONUS404BA simulations.</p>
         <a class="ws-pubbtn" href="#papers">Papers and data releases →</a>
         <a class="ws-link" href="${LINKS.scholar}" target="_blank" rel="noopener noreferrer">Google Scholar profile ↗</a></div>
-      <div><h2>Get in touch</h2><ul><li><a href="mailto:mazrooei@ucar.edu">mazrooei@ucar.edu</a><span>email</span></li><li><a href="${LINKS.github}" target="_blank" rel="noopener noreferrer">github.com/amazroo</a><span>code</span></li><li>San Francisco, California<span>location</span></li></ul>
+      <div><h2>Get in touch</h2><ul><li><a href="mailto:mazrooei@ucar.edu">mazrooei@ucar.edu</a><span>email</span></li><li>San Francisco, California<span>location</span></li></ul>
         <a class="ws-cvbtn" href="assets/Amir_Mazrooei_CV.pdf" target="_blank" rel="noopener">Download CV (PDF)</a></div>
     </div></section>
   </div>`;
@@ -582,7 +589,7 @@ function renderPapers(){
       <h2>In preparation</h2><ul class="wp-prep">${INPREP.map(t=>`<li>${t}</li>`).join("")}</ul>
       <h2>Selected talks</h2><ol class="wp-list">${TALKS.map(item).join("")}</ol>
     </div></main>
-    <footer class="wp-foot gut"><div class="wp-in">Amir Mazrooei · San Francisco, California · mazrooei@ucar.edu · <a href="${LINKS.github}" target="_blank" rel="noopener noreferrer">GitHub</a></div></footer>
+    <footer class="wp-foot gut"><div class="wp-in">Amir Mazrooei · San Francisco, California · mazrooei@ucar.edu</div></footer>
   </div>`;
 }
 
